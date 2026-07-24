@@ -61,6 +61,9 @@ export const Route = createFileRoute("/for/$platform")({
         { property: "og:description", content: description },
         { property: "og:url", content: url },
         ...ogImageMetaTags(ogImage),
+        // Thin platform hubs stay usable for in-page links but stay out of the index to match
+        // the sitemap policy (same threshold as for.$platform.$category and tags.$tag).
+        ...(entries.length < 2 ? [{ name: "robots", content: "noindex, follow" }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [

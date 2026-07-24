@@ -86,5 +86,26 @@ describe("sitemap policy", () => {
     // Category hub landing pages with per-category + per-entry lastmod.
     expect(source).toContain("categoryLastmod");
     expect(source).toContain("entry.reviewedAt ?? entry.dateAdded");
+    // Platform hubs use the same >=2 entry thin-content gate as tag hubs / intersections.
+    expect(source).toContain("platformCounts");
+    expect(source).toContain("platformHubPaths");
+    expect(source).not.toContain(
+      '...Object.keys(PLATFORM_LABEL).map((platform) => urlItem(`/for/${platform}`, "0.6"))',
+    );
+  });
+
+  it("platform hub route noindexes thin catalogs like its child route", () => {
+    const hub = fs.readFileSync(
+      path.join(repoRoot, "apps/web/src/routes/for.$platform.tsx"),
+      "utf8",
+    );
+    const child = fs.readFileSync(
+      path.join(repoRoot, "apps/web/src/routes/for.$platform.$category.tsx"),
+      "utf8",
+    );
+    const noindex =
+      '...(entries.length < 2 ? [{ name: "robots", content: "noindex, follow" }] : [])';
+    expect(hub).toContain(noindex);
+    expect(child).toContain(noindex);
   });
 });

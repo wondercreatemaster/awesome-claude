@@ -77,17 +77,22 @@ async function renderSitemap() {
   const contributorPaths = CONTRIBUTORS.map((contributor) => `/contributors/${contributor.slug}`);
   const integrationPaths = INTEGRATIONS.map((integration) => `/integrations/${integration.slug}`);
   const jobPaths = (await getJobs()).map((job) => `/jobs/${job.slug}`);
-  // category × platform intersection hubs — only those with >=2 entries (the route noindexes
-  // thinner ones), so the sitemap never advertises a thin page.
-  // One pass over ENTRIES building a `${category}/${platform}` -> count map (was platforms ×
-  // categories × ENTRIES.filter ≈ 83K iterations per request).
+  // Platform hubs and category × platform intersection hubs — only those with >=2 entries
+  // (the routes noindex thinner ones), so the sitemap never advertises a thin page.
+  // One pass over ENTRIES building platform and `${category}/${platform}` -> count maps
+  // (was platforms × categories × ENTRIES.filter ≈ 83K iterations per request).
+  const platformCounts = new Map<string, number>();
   const intersectionCounts = new Map<string, number>();
   for (const entry of ENTRIES) {
     for (const platform of entry.platforms ?? []) {
+      platformCounts.set(platform, (platformCounts.get(platform) ?? 0) + 1);
       const key = `${entry.category}/${platform}`;
       intersectionCounts.set(key, (intersectionCounts.get(key) ?? 0) + 1);
     }
   }
+  const platformHubPaths = Object.keys(PLATFORM_LABEL).filter(
+    (platform) => (platformCounts.get(platform) ?? 0) >= 2,
+  );
   const intersectionPaths: string[] = [];
   for (const platform of Object.keys(PLATFORM_LABEL)) {
     for (const category of CATEGORIES) {
@@ -114,7 +119,7 @@ async function renderSitemap() {
       urlItem(`/${category.id}`, "0.8", "weekly", categoryLastmod.get(category.id)),
     ),
     ...getIndexableTagGroups().map((group) => urlItem(`/tags/${group.slug}`, "0.5")),
-    ...Object.keys(PLATFORM_LABEL).map((platform) => urlItem(`/for/${platform}`, "0.6")),
+    ...platformHubPaths.map((platform) => urlItem(`/for/${platform}`, "0.6")),
     ...intersectionPaths.map((pathname) => urlItem(pathname, "0.55")),
     ...COMPARISONS.map((comparison) => urlItem(`/compare/${comparison.slug}`, "0.6")),
     ...bestPaths.map((pathname) => urlItem(pathname, "0.75")),
